@@ -361,6 +361,12 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
 
     string? requestPath;
 
+    static PipeOptions pipeOptions = new(
+        pauseWriterThreshold: 1024 * 1024,
+        resumeWriterThreshold: 512 * 1024,
+        minimumSegmentSize: 16 * 1024,
+        useSynchronizationContext: false);
+
     const string webSocketKeyConcat = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 }
 
