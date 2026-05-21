@@ -16,6 +16,6 @@ public class Route(List<Route> routes)
     protected ValueTask<RouteResult> ProbeRoutes(IRequest msg, Func<Exception, IRequest, Task>? onException)
         => Routes
                 .ToAsyncEnumerable()
-                .SelectAwait(async n => await n.Probe(msg, onException))
+                .Select((Route n, CancellationToken c) => n.Probe(msg, onException))
                 .FirstOrDefaultAsync(n => n != RouteResult.Next);
 }
