@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Buffers.Text;
 using System.Collections.Immutable;
 using System.IO.Pipelines;
 using System.Security.Cryptography;
@@ -158,7 +157,7 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         InitResponseHeaders(true);
         await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"), keepAliveCancellation);
 
-        var pipe = new Pipe();
+        var pipe = new Pipe(pipeOptions);
         var writing = WriteJsonToPipeAsync(pipe.Writer, t);
         var reading = ReadChunksFromPipeAndSendAsync(pipe.Reader, networkStream);
         await Task.WhenAll(writing, reading);
@@ -171,7 +170,7 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         InitResponseHeaders(true);
         await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"), keepAliveCancellation);
 
-        var pipe = new Pipe();
+        var pipe = new Pipe(pipeOptions);
         var writing = WriteJsonToPipeAsync(pipe.Writer, obj, objType);
         var reading = ReadChunksFromPipeAndSendAsync(pipe.Reader, networkStream);
         await Task.WhenAll(writing, reading);
@@ -322,16 +321,12 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         await reader.CompleteAsync();
 
         // Final chunk
-        await stream.WriteAsync(CrLf0);
+        await stream.WriteAsync(EndChunk);
 
         static async Task WriteChunkAsync(Stream stream, ReadOnlyMemory<byte> data)
         {
-            Span<byte> headerBuffer = stackalloc byte[32];
-            if (!Utf8Formatter.TryFormat(data.Length, headerBuffer, out int written, 'X'))
-                throw new Exception();
-            headerBuffer[written++] = (byte)'\r';
-            headerBuffer[written++] = (byte)'\n';
-            stream.Write(headerBuffer[..written]);
+            var sizeLine = Encoding.ASCII.GetBytes($"{data.Length:X}\r\n");
+            await stream.WriteAsync(sizeLine);
             await stream.WriteAsync(data);
             await stream.WriteAsync(CrLf);
         }
@@ -356,16 +351,16 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
             Uri.UnescapeDataString(line.SubstringAfter('=').Trim())
         );
 
-    static readonly byte[] CrLf0 = "0\r\n"u8.ToArray();
-    static readonly byte[] CrLf = "\r\n"u8.ToArray();
-
-    string? requestPath;
-
     static PipeOptions pipeOptions = new(
         pauseWriterThreshold: 1024 * 1024,
         resumeWriterThreshold: 512 * 1024,
         minimumSegmentSize: 16 * 1024,
         useSynchronizationContext: false);
+
+    static readonly byte[] EndChunk = "0\r\n\r\n"u8.ToArray();
+    static readonly byte[] CrLf = "\r\n"u8.ToArray();
+
+    string? requestPath;
 
     const string webSocketKeyConcat = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 }
