@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Buffers.Text;
 using System.Collections.Immutable;
 using System.IO.Pipelines;
 using System.Security.Cryptography;
@@ -309,11 +310,8 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         {
             ReadResult result = await reader.ReadAsync();
             ReadOnlySequence<byte> buffer = result.Buffer;
-
             foreach (var segment in buffer)
-            {
                 await WriteChunkAsync(stream, segment);
-            }
 
             reader.AdvanceTo(buffer.End);
 
@@ -324,15 +322,18 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         await reader.CompleteAsync();
 
         // Final chunk
-        var end = Encoding.ASCII.GetBytes("0\r\n\r\n");
-        await stream.WriteAsync(end);
+        await stream.WriteAsync(CrLf0);
 
         static async Task WriteChunkAsync(Stream stream, ReadOnlyMemory<byte> data)
         {
-            var sizeLine = Encoding.ASCII.GetBytes($"{data.Length:X}\r\n");
-            await stream.WriteAsync(sizeLine);
+            Span<byte> headerBuffer = stackalloc byte[32];
+            if (!Utf8Formatter.TryFormat(data.Length, headerBuffer, out int written, 'X'))
+                throw new Exception();
+            headerBuffer[written++] = (byte)'\r';
+            headerBuffer[written++] = (byte)'\n';
+            stream.Write(headerBuffer[..written]);
             await stream.WriteAsync(data);
-            await stream.WriteAsync(Encoding.ASCII.GetBytes("\r\n"));
+            await stream.WriteAsync(CrLf);
         }
     }
 
@@ -354,6 +355,9 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
             line.SubstringUntil('='),
             Uri.UnescapeDataString(line.SubstringAfter('=').Trim())
         );
+
+    static readonly byte[] CrLf0 = "0\r\n"u8.ToArray();
+    static readonly byte[] CrLf = "\r\n"u8.ToArray();
 
     string? requestPath;
 
