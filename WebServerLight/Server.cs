@@ -30,9 +30,6 @@ class Server(WebServer server) : IServer
     public void Start()
     {
         WriteLine("Starting...", LogLevel.Info);
-        ServicePointManager.DefaultConnectionLimit = 1000;
-        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls13 | SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
-
         var routes = new List<Route>
         {
             new MethodRoute(Method.Options, [ new RequestRoute(Requests.ServeOptions) ])

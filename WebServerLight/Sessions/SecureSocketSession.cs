@@ -28,17 +28,8 @@ static class SecureSocketSession
                 CertificateRevocationCheckMode = X509RevocationMode.Offline
             });
 
-        string GetKeyExchangeAlgorithm(SslStream n) => (int)n.KeyExchangeAlgorithm == 44550 ? "ECDHE" : $"{n.KeyExchangeAlgorithm}";
-        string GetHashAlgorithm(SslStream n)
-        {
-            return (int)n.HashAlgorithm switch
-            {
-                32781 => "SHA384",
-                32780 => "SHA256",
-                _ => $"{n.HashAlgorithm}",
-            };
-        }
-        WriteLine($"{id}- Secure protocol: {sslStream.SslProtocol}, Cipher: {sslStream.CipherAlgorithm} strength {sslStream.CipherStrength}, Key exchange: {GetKeyExchangeAlgorithm(sslStream)} strength {sslStream.KeyExchangeStrength}, Hash: {GetHashAlgorithm(sslStream)} strength {sslStream.HashStrength}");
+        var negotiatedCipherSuite = sslStream.NegotiatedCipherSuite;
+        WriteLine($"{id}- Secure protocol: {sslStream.SslProtocol}, Cipher suite: {negotiatedCipherSuite}");
 
         return sslStream;
     }
@@ -50,7 +41,11 @@ static class SecureSocketSession
     static X509Certificate2 InitCertificate()
     {
         var certFile = "LETS_ENCRYPT_DIR".GetEnvironmentVariable().AppendPath("certificate.pfx");
-        var certificate = new X509Certificate2(certFile, GetPfxPassword());
+        var certificate = X509CertificateLoader.LoadPkcs12FromFile(
+            certFile,
+            GetPfxPassword(),
+            X509KeyStorageFlags.EphemeralKeySet,
+            Pkcs12LoaderLimits.Defaults);
         StartCertificateTimer();
         return certificate;
     }
