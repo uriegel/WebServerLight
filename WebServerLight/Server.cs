@@ -40,7 +40,7 @@ class Server(WebServer server) : IServer
                     .New()
                     .Add(
                         HostRoute
-                            .New("uriegel.de")
+                            .New(LetsEncryptRoute.GetSecureDomains())
                             .Add(new LetsEncryptRoute())));
 
         if (Configuration.onWebSocket != null)

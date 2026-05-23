@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CsTools.Extensions;
 using CsTools.Functional;
 
@@ -11,6 +12,11 @@ class LetsEncryptRoute() : Route([])
         => msg is Message message && message.Url.StartsWith("/.well-known/acme-challenge")
             ? await Request(message)
             : RouteResult.Keepalive;
+
+    internal static string[] GetSecureDomains() 
+        => [.. ReadRequest(GetCertificateOptionsFile())
+            !.Domains
+            .SideEffectForAll(n => WriteLine($"Using secure domain: {n}", LogLevel.Info))];
 
     static async Task<RouteResult> Request(Message msg)
     {
@@ -34,5 +40,16 @@ class LetsEncryptRoute() : Route([])
             return RouteResult.Close;
         }
     }
+
+    static CertRequest? ReadRequest(string requestFile)
+    {
+        using var file = File.OpenRead(requestFile);
+        return JsonSerializer.Deserialize<CertRequest>(file, Json.Defaults);
+    }
+
+    static string GetCertificateOptionsFile()
+        => Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "letsencrypt-uweb"), "cert.json");
+
+    record CertRequest(string[] Domains);
 }
 
