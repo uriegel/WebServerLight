@@ -48,7 +48,7 @@ public class WebServer
     public WebServer UseLetsEncrypt()
         => this.SideEffect(_ => LetsEncrypt = true);
 
-    public WebServer Logging(LogLevel logLevel) 
+    public WebServer Logging(LogLevel logLevel)
         => this.SideEffect(_ => WebServerLight.Logging.LogLevel = logLevel);
 
 
@@ -111,7 +111,7 @@ public class WebServer
     public IServer Build()
         => new Server(this);
 
-    internal IReadOnlyList<string> AllowedOrigins { get => allowedOrigins; }    
+    internal IReadOnlyList<string> AllowedOrigins { get => allowedOrigins; }
     internal int? HttpPort { get; private set; }
     internal int? HttpsPort { get; private set; }
     internal int SocketLifetime { get; private set; } = 3 * 60_000;
@@ -125,8 +125,10 @@ public class WebServer
     internal bool AllowRenegotiation { get; private set; }
 
     internal string ServerName { get; private set; } = "URiegel WebServerLight";
-    
+
     WebServer() { }
 
     readonly List<string> allowedOrigins = [];
 } 
+
+// TODO when exception in request, send 500 server error if no exception handler is injected
