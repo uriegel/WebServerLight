@@ -51,7 +51,8 @@ async function jsonPost(method, input, base) {
         body: JSON.stringify(input)
     }
 
-    const response = await fetch(base ? `http://127.0.0.23:8080/json/${method}` : `json/${method}`, msg) 
+    //const response = await fetch(base ? `http://127.0.0.23:8080/json/${method}` : `json/${method}`, msg) 
+    const response = await fetch(`json/${method}`, msg) 
     return await response.json() 
 }
 

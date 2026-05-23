@@ -131,4 +131,6 @@ public class WebServer
     readonly List<string> allowedOrigins = [];
 } 
 
+// TODO use host route with hosts from cert.json
 // TODO when exception in request, send 500 server error if no exception handler is injected
+// TODO if Modified

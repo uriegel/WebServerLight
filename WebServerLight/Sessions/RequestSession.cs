@@ -89,7 +89,6 @@ class RequestSession(Server server, SocketSession socketSession, Stream networkS
     {
         try
         {
-            // TODO set range from Routing
             msg.UseRange = server.Configuration.UseRangeValue;
             return await server.Routes.Probe(msg, null) switch
             {
@@ -159,12 +158,4 @@ class RequestSession(Server server, SocketSession socketSession, Stream networkS
     bool closed;
 }
 
-// TODO if Modified
-// TODO Json serializing and File download with Content-Encoding chunked
-// TODO HTTPS
-// TODO Routing modules (OnHost, OnSecure, OnGet, OnPost, OnJson, ...)
 
-// TODO PostJson:
-// else if (msg.Method == Method.Post
-//         && string.Compare(msg.RequestHeaders.GetValue("Content-Type"), MimeTypes.ApplicationJson, StringComparison.OrdinalIgnoreCase) == 0
-//         && await CheckPostJsonRequest(msg))

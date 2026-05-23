@@ -34,6 +34,15 @@ class Server(WebServer server) : IServer
             new MethodRoute(Method.Options, [ new RequestRoute(Requests.ServeOptions) ])
         };
 
+        if (Configuration.LetsEncrypt)
+            routes.Add(
+                HttpRoute
+                    .New()
+                    .Add(
+                        HostRoute
+                            .New("uriegel.de")
+                            .Add(new LetsEncryptRoute())));
+
         if (Configuration.onWebSocket != null)
             routes.Add(new UpdateRoute());
 
@@ -50,9 +59,6 @@ class Server(WebServer server) : IServer
             routeList.Add(route);
         if (routeList.Count > 0)
             routes.AddRange(routeList);
-
-        if (Configuration.LetsEncrypt)
-            routes.Add(new LetsEncryptRoute());
 
         routes.Add(new RequestRoute(Requests.Send404));
         Routes = new Route(routes);

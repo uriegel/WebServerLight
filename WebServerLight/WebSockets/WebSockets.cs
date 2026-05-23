@@ -317,7 +317,7 @@ namespace WebServerLight.WebSockets;
 // 			if (read == 1)
 // 				read = Read(headerBuffer, 1, 1);
 // 			if (read == 0)
-// 				// TODO:
+// 				// TOD:
 // 				throw new ConnectionClosedException();
 // 			return await MessageReceiving(headerBuffer, action, onPong);
 // 		}
@@ -333,7 +333,7 @@ namespace WebServerLight.WebSockets;
 // 		}
 // 		catch
 // 		{
-// 			// TODO:
+// 			// TOD:
 // 			return false;
 // 		}
 // 	}
@@ -398,7 +398,7 @@ namespace WebServerLight.WebSockets;
 // 		if (length == 0)
 // 		{
 // 			//if (opcode == OpCode.Ping)
-// 			// TODO: Send pong
+// 			// TOD: Send pong
 // 			// await MessageReceivingAsync(action);
 // 			return false;
 // 		}
