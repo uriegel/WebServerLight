@@ -5,13 +5,15 @@ using WebServerLight.Routing;
 
 using static System.Console;
 
-WriteLine(@"Test site:  http://localhost:8080");
+const int port = 5050;
+
+WriteLine($"Test site:  http://localhost:{port}");
 
 var server =
     WebServer
         .New()
         .Logging(LogLevel.Trace)
-        .Http(8080)
+        .Http(port)
         .Https(4433)
         .WebsiteFromResource()
         .UseLetsEncrypt()
@@ -45,7 +47,7 @@ var server =
 
         // TODO HostPath (illmatic)
         .WebSocket(WebSocket)
-        .AddAllowedOrigin("http://localhost:8080")
+        .AddAllowedOrigin($"http://localhost:{port}")
         .AccessControlMaxAge(TimeSpan.FromMinutes(1))
         .UseRange()
         .Build();

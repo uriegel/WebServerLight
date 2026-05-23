@@ -1,6 +1,8 @@
 using CsTools.Extensions;
 using CsTools.Functional;
 
+using static WebServerLight.Logging;
+
 namespace WebServerLight.Routing;
 
 class LetsEncryptRoute() : Route([])
@@ -15,17 +17,25 @@ class LetsEncryptRoute() : Route([])
 
     static async Task<RouteResult> Request(Message msg)
     {
-        // TODO when exception: connnection close
-        var text = msg.Url.EndsWith("check")
-            ? "checked"
-            : "LETS_ENCRYPT_DIR"
-                .GetEnvironmentVariable()
-                .AppendPath(msg.Url[28..])
-                .ReadAllTextFromFilePath()
-                .GetOrDefault("");
+        try
+        {
+            var text = msg.Url.EndsWith("check")
+                ? "checked"
+                : "LETS_ENCRYPT_DIR"
+                    .GetEnvironmentVariable()
+                    .AppendPath(msg.Url[28..])
+                    .ReadAllTextFromFilePath()
+                    .GetOrDefault("");
 
-        await msg.SendTextAsync(text);
-        return RouteResult.Keepalive;
+            await msg.SendTextAsync(text);
+            return RouteResult.Keepalive;
+        }
+        catch (Exception e)
+        {
+            WriteLine($"An error has occurred in letsEncrypt route: {e}");
+            await msg.Send404Async();
+            return RouteResult.Close;
+        }
     }
 }
 

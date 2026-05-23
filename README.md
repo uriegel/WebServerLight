@@ -250,5 +250,13 @@ async Task<bool> JsonPost(IRequest request)
 }
 ```
 
+## HTTPS with LetsEncrypt certificates
+
+WebServerLight uses dot net tool 
+
+Check if WebServerLight is able reachable from the internet for certificate validation:
+
+http://uriegel.de/.well-known/acme-challenge/check
+
 ## WebSockets <a name="websockets"></a>
 ...
