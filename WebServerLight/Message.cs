@@ -35,21 +35,23 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
     {
         get
         {
-            if (_SubPath == null && requestPath != null)
-                _SubPath = Url[requestPath.Length..].Trim1('/');
-            return _SubPath;
+            if (field == null && requestPath != null)
+                field = Url[requestPath.Length..].Trim1('/');
+            return field;
         }
     }
-    string? _SubPath;
 
-    public PayloadStream? Payload { get => _Payload ??= GetPayload(); }
-    PayloadStream? _Payload;
+    public string? Host { get => field ??= requestHeaders.GetValue("host"); }
+
+    public PayloadStream? Payload { get => field ??= GetPayload(); }
 
     public ImmutableDictionary<string, string> RequestHeaders { get => requestHeaders; }
 
     public ImmutableDictionary<string, string> QueryParts { get => GetQueryParts(); }
 
     public bool UseRange { get; set; }
+
+    public bool HostIncluded(IEnumerable<string> hosts) => hosts.Any(n => n == Host);
 
     public void AddResponseHeader(string key, string value)
     {
@@ -278,15 +280,11 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         if (server.Configuration.AllowedOrigins.Count > 0)
         {
             var origin = requestHeaders.GetValue("origin");
-            if (!string.IsNullOrEmpty(origin))
+            if (!string.IsNullOrEmpty(origin) && string.Compare(origin, Host, true) != 0)
             {
-                var host = requestHeaders.GetValue("host");
-                if (string.Compare(origin, host, true) != 0)
-                {
-                    var originToAllow = server.Configuration.AllowedOrigins.FirstOrDefault(n => string.Compare(n, origin, true) == 0);
-                    if (originToAllow != null)
-                        AddResponseHeader("Access-Control-Allow-Origin", originToAllow);
-                }
+                var originToAllow = server.Configuration.AllowedOrigins.FirstOrDefault(n => string.Compare(n, origin, true) == 0);
+                if (originToAllow != null)
+                    AddResponseHeader("Access-Control-Allow-Origin", originToAllow);
             }
         }
     }
@@ -351,7 +349,7 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
             Uri.UnescapeDataString(line.SubstringAfter('=').Trim())
         );
 
-    static PipeOptions pipeOptions = new(
+    static readonly PipeOptions pipeOptions = new(
         pauseWriterThreshold: 1024 * 1024,
         resumeWriterThreshold: 512 * 1024,
         minimumSegmentSize: 16 * 1024,

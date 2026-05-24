@@ -17,35 +17,47 @@ var server =
         .Https(4433)
         .WebsiteFromResource()
         .UseLetsEncrypt()
+        // .Route(HttpsRoute
+        //     .New()
+        //     .Add(HostRoute.New("uriegel.de")
+        //         .Add(MethodRoute
+        //             .New(Method.Get)
+        //             .Request(ServeHttps)))
+        //     // .Add(HostRoute.New("familie.uriegel.de")
+        //     //     .Add(MethodRoute
+        //     //         .New(Method.Get)
+        //     //         .Request(ServeHttps)))
+        //     .Add(HostRoute.New("fritz.uriegel.de")
+        //         .Add(MethodRoute
+        //             .New(Method.Get)
+        //             .Request(ServeHttps))))
         .Route(MethodRoute
-                .New(Method.Get)
-                .Add(PathRoute
-                        .New("/video")
-                        .Request(GetVideo))
-                .Add(PathRoute
-                        .New("/image")
-                        .Request(GetImage)))
+            .New(Method.Get)
+            .Add(PathRoute
+                    .New("/video")
+                    .Request(GetVideo))
+            .Add(PathRoute
+                    .New("/image")
+                    .Request(GetImage)))
         .Route(MethodRoute
-                .New(Method.Post, OnPostError)
-                .Add(PathRoute
-                        .New("/json/cmd4")
-                        .Request(JsonPost4))
-                .Add(PathRoute
-                        .New("/json/cmdE")
-                        .Request(JsonPostE))
-                .Add(PathRoute
-                        .New("/json")
-                        .Request(JsonPost)))
+            .New(Method.Post, OnPostError)
+            .Add(PathRoute
+                    .New("/json/cmd4")
+                    .Request(JsonPost4))
+            .Add(PathRoute
+                    .New("/json/cmdE")
+                    .Request(JsonPostE))
+            .Add(PathRoute
+                    .New("/json")
+                    .Request(JsonPost)))
         .Route(HttpRoute
-                .New()
-                .Add(PathRoute
-                    .New("/media")
-                    .Add(MethodRoute
-                        .New(Method.Get)
-                        .Request(GetMediaFile)
-                        .Request(GetMedia))))
-
-        // TODO HostPath (illmatic)
+            .New()
+            .Add(PathRoute
+                .New("/media")
+                .Add(MethodRoute
+                    .New(Method.Get)
+                    .Request(GetMediaFile)
+                    .Request(GetMedia))))
         .WebSocket(WebSocket)
         .AddAllowedOrigin($"http://localhost:{port}")
         .AccessControlMaxAge(TimeSpan.FromMinutes(1))
@@ -153,6 +165,12 @@ async void WebSocket(IWebSocket webSocket)
         await Task.Delay(5000);
         await webSocket.SendString($"Web socket text: {++i}");
     }
+}
+
+async Task<bool> ServeHttps(IRequest request)
+{
+    await request.SendTextAsync("Under construction...");
+    return false;
 }
 
 record Data(string Text, int Id, IEnumerable<string> LongArray);

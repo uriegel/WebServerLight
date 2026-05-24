@@ -131,7 +131,11 @@ public class WebServer
     readonly List<string> allowedOrigins = [];
 } 
 
-// TODO check with 3 secure host domains
+// TODO begin probing:
+// TODO check letsencrypt domains, if present check it 
+// TODO if: check https => SecureDomain(host) or letsencrypte validating
+// TODO else: normal routing
+// TODO check LetsEncryptDomains, only for isSecureRoute, not with http, 
 // TODO https only with host domains route, otherwise internal http route
 // TODO when exception in request, send 500 server error if no exception handler is injected
 // TODO if Modified

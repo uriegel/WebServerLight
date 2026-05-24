@@ -23,6 +23,7 @@ class Server(WebServer server) : IServer
 
     public Route Routes { get; private set; } = new Route([]);
 
+    internal Route? LetsEncryptRoutes { get; private set; }
     /// <summary>
     /// Starts the Web Server
     /// </summary>
@@ -35,13 +36,7 @@ class Server(WebServer server) : IServer
         };
 
         if (Configuration.LetsEncrypt)
-            routes.Add(
-                HttpRoute
-                    .New()
-                    .Add(
-                        HostRoute
-                            .New(LetsEncryptRoute.GetSecureDomains())
-                            .Add(new LetsEncryptRoute())));
+            LetsEncryptRoutes = new Route([]);
 
         if (Configuration.onWebSocket != null)
             routes.Add(new UpdateRoute());
@@ -62,6 +57,15 @@ class Server(WebServer server) : IServer
 
         routes.Add(new RequestRoute(Requests.Send404));
         Routes = new Route(routes);
+
+        if (Configuration.LetsEncrypt)
+            LetsEncryptRoutes!.Add(
+                HttpRoute
+                    .New()
+                    .Add(
+                        HostRoute
+                            .New(LetsEncryptRoute.SecureDomains)
+                            .Add(new LetsEncryptRoute())));
 
         if (listener != null)
         {

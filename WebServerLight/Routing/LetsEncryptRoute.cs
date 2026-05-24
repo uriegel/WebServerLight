@@ -13,10 +13,12 @@ class LetsEncryptRoute() : Route([])
             ? await Request(message)
             : RouteResult.Keepalive;
 
-    internal static string[] GetSecureDomains() 
-        => [.. ReadRequest(GetCertificateOptionsFile())
+    internal static string[] SecureDomains
+    {
+        get => field ??= [.. ReadRequest(GetCertificateOptionsFile())
             !.Domains
             .SideEffectForAll(n => WriteLine($"Using secure domain: {n}", LogLevel.Info))];
+    }
 
     static async Task<RouteResult> Request(Message msg)
     {
