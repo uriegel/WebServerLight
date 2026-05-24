@@ -20,14 +20,18 @@ class LetsEncryptRoute() : Route([])
             .SideEffectForAll(n => WriteLine($"Using secure domain: {n}", LogLevel.Info))];
     }
 
+    internal static string EncryptDirectory
+    {
+        get => field ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "letsencrypt-cert");
+    }
+
     static async Task<RouteResult> Request(Message msg)
     {
         try
         {
             var text = msg.Url.EndsWith("check")
                 ? "checked"
-                : "LETS_ENCRYPT_DIR"
-                    .GetEnvironmentVariable()
+                : EncryptDirectory
                     .AppendPath(msg.Url[28..])
                     .ReadAllTextFromFilePath()
                     .GetOrDefault("");

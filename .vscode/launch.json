@@ -17,7 +17,6 @@
             "justMyCode": false,
             "enableStepFiltering": true,
             "env": {
-                "LETS_ENCRYPT_DIR": "/home/uwe",
             },
             "console": "internalConsole"
         }         

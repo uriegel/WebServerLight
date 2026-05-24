@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using CsTools.Extensions;
-
+using WebServerLight.Routing;
 using static CsTools.Functional.Memoization;
 using static WebServerLight.Logging;
 
@@ -40,7 +40,7 @@ static class SecureSocketSession
 
     static X509Certificate2 InitCertificate()
     {
-        var certFile = "LETS_ENCRYPT_DIR".GetEnvironmentVariable().AppendPath("certificate.pfx");
+        var certFile = LetsEncryptRoute.EncryptDirectory.AppendPath("certificate.pfx");
         var certificate = X509CertificateLoader.LoadPkcs12FromFile(
             certFile,
             GetPfxPassword(),
