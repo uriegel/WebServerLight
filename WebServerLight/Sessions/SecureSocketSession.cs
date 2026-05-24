@@ -52,7 +52,7 @@ static class SecureSocketSession
 
     static string InitGetPfxPassword()
         => "/etc"
-                .AppendPath("letsencrypt-uweb")
+                .AppendPath("letsencrypt-cert")
                 ?.ReadAllTextFromFilePath()
                 ?.Trim()
                 ?? "".SideEffect(_ => WriteLine("!!!NO PASSWORD!!", LogLevel.Error));

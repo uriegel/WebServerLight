@@ -50,7 +50,7 @@ class LetsEncryptRoute() : Route([])
     }
 
     static string GetCertificateOptionsFile()
-        => Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "letsencrypt-uweb"), "cert.json");
+        => Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "letsencrypt-cert"), "cert.json");
 
     record CertRequest(string[] Domains);
 }
