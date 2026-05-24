@@ -36,7 +36,18 @@ class Server(WebServer server) : IServer
         };
 
         if (Configuration.LetsEncrypt)
-            LetsEncryptRoutes = new Route([]);
+        {
+            var secureRoutes = new List<Route>
+            {
+                new MethodRoute(Method.Options, [ new RequestRoute(Requests.ServeOptions) ])
+            };
+            var secureRouteList = new List<Route>();
+            foreach (var route in Configuration.LetsEncryRoutes)
+                secureRouteList.Add(route);
+            if (secureRouteList.Count > 0)
+                secureRoutes.AddRange(secureRouteList);
+            LetsEncryptRoutes = new Route([new HttpsRoute(secureRoutes)]);
+        }
 
         if (Configuration.onWebSocket != null)
             routes.Add(new UpdateRoute());

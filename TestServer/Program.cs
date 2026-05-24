@@ -17,20 +17,10 @@ var server =
         .Https(4433)
         .WebsiteFromResource()
         .UseLetsEncrypt()
-        // .Route(HttpsRoute
-        //     .New()
-        //     .Add(HostRoute.New("uriegel.de")
-        //         .Add(MethodRoute
-        //             .New(Method.Get)
-        //             .Request(ServeHttps)))
-        //     // .Add(HostRoute.New("familie.uriegel.de")
-        //     //     .Add(MethodRoute
-        //     //         .New(Method.Get)
-        //     //         .Request(ServeHttps)))
-        //     .Add(HostRoute.New("fritz.uriegel.de")
-        //         .Add(MethodRoute
-        //             .New(Method.Get)
-        //             .Request(ServeHttps))))
+        .SecureRoute("uriegel.de", SecureRoute.New()
+            .Add(MethodRoute
+            .New(Method.Get)       
+                .Request(ServeHttps)))
         .Route(MethodRoute
             .New(Method.Get)
             .Add(PathRoute

@@ -70,6 +70,9 @@ public class WebServer
     public WebServer Route(Route route)
         => this.SideEffect(_ => Routes.Add(route));
 
+    public WebServer SecureRoute(string host, Route route)
+        => this.SideEffect(_ => LetsEncryRoutes.Add(HostRoute.New(host).Add(route)));
+
     public WebServer WebSocket(Action<IWebSocket> onWebSocket)
         => this.SideEffect(_ => this.onWebSocket = onWebSocket);
 
@@ -117,6 +120,7 @@ public class WebServer
     internal int SocketLifetime { get; private set; } = 3 * 60_000;
     internal bool IsWebsiteFromResource { get; private set; }
     internal List<Route> Routes { get; } = [];
+    internal List<Route> LetsEncryRoutes { get; } = [];
     internal Action<IWebSocket>? onWebSocket;
     internal string? AccessControlMaxAgeStr { get; private set; }
     internal bool UseRangeValue { get; private set; }
@@ -131,11 +135,5 @@ public class WebServer
     readonly List<string> allowedOrigins = [];
 } 
 
-// TODO begin probing:
-// TODO check letsencrypt domains, if present check it 
-// TODO if: check https => SecureDomain(host) or letsencrypte validating
-// TODO else: normal routing
-// TODO check LetsEncryptDomains, only for isSecureRoute, not with http, 
-// TODO https only with host domains route, otherwise internal http route
 // TODO when exception in request, send 500 server error if no exception handler is injected
 // TODO if Modified
