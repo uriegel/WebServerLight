@@ -4,6 +4,7 @@ using System.IO.Pipelines;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using CsTools;
 using CsTools.Extensions;
 using WebServerLight.Routing;
 using WebServerLight.Sessions;
@@ -14,7 +15,7 @@ using static CsTools.Functional.Memoization;
 namespace WebServerLight;
 
 class Message(Server server, Method method, string url, ImmutableDictionary<string, string> requestHeaders, Stream networkStream,
-                Memory<byte> payloadBegin, bool isSecured, CancellationToken keepAliveCancellation)
+                Memory<byte> payloadBegin, bool isSecured)
     : IRequest
 {
     public Method Method { get => method; }
@@ -61,8 +62,6 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
 
     public Server Server { get => server; }
 
-    public CancellationToken KeepAliveCancellation { get => keepAliveCancellation; }
-
     public Dictionary<string, string> ResponseHeaders { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public static async Task<Message?> Read(Server server, Stream networkStream, bool isSecured, CancellationToken cancellation)
@@ -99,24 +98,35 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
                 var url = parts[0].StringBetween(" ", " ");
                 var requestHeaders = parts.Skip(1).Select(MakeHeader).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase);
 
-                return new Message(server, method, url, requestHeaders, networkStream, new Memory<byte>(buffer, headerEndIndex, totalBytes - headerEndIndex), isSecured, cancellation);
+                return new Message(server, method, url, requestHeaders, networkStream, new Memory<byte>(buffer, headerEndIndex, totalBytes - headerEndIndex), isSecured);
             }
         }
         return null;
     }
 
-    public async Task SendStreamAsync(Stream stream, string contentType, long length, CancellationToken keepAliveCancellation)
+    public async Task SendAsync(Stream stream, long length, string contentType, DateTime? lastModified = null)
     {
         if (UseRange && stream.CanSeek && RequestHeaders.GetValue("range") != null)
-            await SendRange(stream, contentType, length, keepAliveCancellation);
+            await SendRange(stream, contentType, length);
         else
         {
+            if (lastModified.HasValue && Check304(lastModified.Value))
+            {
+                await Send304Async();
+                return;
+            }
+
+            var lastModifiedStr = lastModified.HasValue ? lastModified.Value.ToUniversalTime().ToString("r") : null;
+            if (!string.IsNullOrEmpty(lastModifiedStr))
+                AddResponseHeader("Last-Modified", lastModifiedStr);
             AddResponseHeader("Content-Length", $"{length}");
             AddResponseHeader("Content-Type", contentType);
+
             InitResponseHeaders(true);
-            await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"), keepAliveCancellation);
-            await stream.CopyToAsync(networkStream, keepAliveCancellation);
-            await stream.FlushAsync(keepAliveCancellation);
+            await networkStream.WriteAsync(
+                Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"));
+            await stream.CopyToAsync(networkStream);
+            await stream.FlushAsync();
         }
     }
 
@@ -124,29 +134,40 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
     {
         AddResponseHeader("Content-Length", $"{body.Length}");
         AddResponseHeader("Content-Type", MimeTypes.TextPlain);
-        await Send(body, 200, "OK", KeepAliveCancellation);
+        await Send(body, 200, "OK");
     } 
 
-    public async Task SendAsync(Stream payload, long contentLength, string contentType)
-        => await SendStreamAsync(payload, contentType, contentLength, KeepAliveCancellation);
+    public async Task SendFileAsync(string fileName)
+    {
+        using var file = File.OpenRead(fileName);
+        if (file != null)
+            await SendFileAsync(file);
+        else
+            await Send404Async();
+    }
+
+    public Task SendFileAsync(FileStream file)
+        => SendAsync(file, file.Length, MimeType.Get(file.Name.GetFileExtension() ?? ".txt") ?? MimeTypes.ApplicationOctetStream, new FileInfo(file.Name).LastWriteTime);
 
     public async Task SendAsync(byte[] payload, string contentType)
     {
-        var memStm = new MemoryStream(payload, 0, payload.Length, false, true);        
-        await SendStreamAsync(memStm, contentType, payload.Length, KeepAliveCancellation);
+        var memStm = new MemoryStream(payload, 0, payload.Length, false, true);
+        await SendAsync(memStm, payload.Length, contentType);
     }
+
+    public Task Send304Async() => SendOnlyHeaders(304, "Not Modified");
 
     public async Task Send404Async() => await Requests.Send404(this);
 
     public async Task<T?> DeserializeAsync<T>()
         => Payload != null
-            ? await JsonSerializer.DeserializeAsync<T>(Payload, Json.Defaults, KeepAliveCancellation)
+            ? await JsonSerializer.DeserializeAsync<T>(Payload, Json.Defaults)
             : default;
 
-    public async ValueTask<bool> Send(string body, int statusCode, string status, CancellationToken keepAliveCancellation)
+    public async ValueTask<bool> Send(string body, int statusCode, string status)
     {
         InitResponseHeaders(true);
-        await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {statusCode} {status}\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n{body}"), keepAliveCancellation);
+        await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {statusCode} {status}\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n{body}"));
         return true;
     }
 
@@ -157,7 +178,7 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         AddResponseHeader("Content-Type", MimeTypes.ApplicationJson);
         AddResponseHeader("Transfer-Encoding", "chunked");
         InitResponseHeaders(true);
-        await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"), keepAliveCancellation);
+        await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"));
 
         var pipe = new Pipe(pipeOptions);
         var writing = WriteJsonToPipeAsync(pipe.Writer, t);
@@ -170,7 +191,7 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         AddResponseHeader("Content-Type", MimeTypes.ApplicationJson);
         AddResponseHeader("Transfer-Encoding", "chunked");
         InitResponseHeaders(true);
-        await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"), keepAliveCancellation);
+        await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"));
 
         var pipe = new Pipe(pipeOptions);
         var writing = WriteJsonToPipeAsync(pipe.Writer, obj, objType);
@@ -229,7 +250,7 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
             : null;
     }
 
-    async Task SendRange(Stream stream, string contentType, long length, CancellationToken keepAliveCancellation)
+    async Task SendRange(Stream stream, string contentType, long length)
     {
         var range = RequestHeaders.GetValue("range")?.SubstringAfter("bytes=");
         var parts = range?.Split('-');
@@ -248,18 +269,18 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         AddResponseHeader("Content-Type", contentType);
         AddResponseHeader("Content-Range", $"bytes {start}-{end}/{length}");
         InitResponseHeaders(true);
-        await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 206 Partial Content\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"), keepAliveCancellation);
+        await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 206 Partial Content\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"));
 
         var bytes = new byte[40000];
         stream.Seek(start, SeekOrigin.Begin);
         long completeRead = 0;
         while (true)
         {
-            var read = await stream.ReadAsync(bytes.AsMemory(0, (int)Math.Min(bytes.Length, requestLength - completeRead)), keepAliveCancellation);
+            var read = await stream.ReadAsync(bytes.AsMemory(0, (int)Math.Min(bytes.Length, requestLength - completeRead)));
             if (read == 0)
                 break;
             completeRead += read;
-            await networkStream.WriteAsync(bytes.AsMemory(0, read), keepAliveCancellation);
+            await networkStream.WriteAsync(bytes.AsMemory(0, read));
             if (completeRead == requestLength)
                 break;
         }
@@ -289,15 +310,32 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         }
     }
 
+    bool Check304(DateTime lastWriteTime)
+    {
+        var isModifiedSince = RequestHeaders.GetValue("if-modified-since");
+        if (isModifiedSince != null)
+        {
+            var pos = isModifiedSince.IndexOf(';');
+            if (pos != -1)
+                isModifiedSince = isModifiedSince.Substring(0, pos);
+            var ifModifiedSince = Convert.ToDateTime(isModifiedSince);
+            var fileTime = lastWriteTime.AddTicks(-(lastWriteTime.Ticks % TimeSpan.FromSeconds(1).Ticks));
+            var diff = fileTime - ifModifiedSince;
+            return diff <= TimeSpan.FromMilliseconds(0);
+        }
+        else
+            return false;
+    }
+
     async Task WriteJsonToPipeAsync<T>(PipeWriter writer, T t)
     {
-        await JsonSerializer.SerializeAsync(writer.AsStream(), t, Json.Defaults, KeepAliveCancellation);
+        await JsonSerializer.SerializeAsync(writer.AsStream(), t, Json.Defaults);
         await writer.CompleteAsync();
     }
 
     async Task WriteJsonToPipeAsync(PipeWriter writer, object obj, Type type)
     {
-        await JsonSerializer.SerializeAsync(writer.AsStream(), obj, type, Json.Defaults, KeepAliveCancellation);
+        await JsonSerializer.SerializeAsync(writer.AsStream(), obj, type, Json.Defaults);
         await writer.CompleteAsync();
     }
 

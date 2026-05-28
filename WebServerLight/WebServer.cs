@@ -135,5 +135,8 @@ public class WebServer
     readonly List<string> allowedOrigins = [];
 } 
 
-// TODO when exception in request, send 500 server error if no exception handler is injected
-// TODO if Modified
+// TODO timeout when copying and when serving video!!!!
+// KeepAliveCancellation not as Cancellation for Send...Async
+// Interface Send with CancellationToken
+// TODO when exception in request, send 500 server error if no exception handler is injected timeoput when copying and when serving video!!!!
+// TODO if Modified in Resurce: take lastWirteTime of executable

@@ -105,10 +105,10 @@ async Task<bool> GetImage(IRequest request)
 
 async Task<bool> GetVideo(IRequest request)
 {
-    using var video = File.OpenRead("/daten/Videos/2010.mp4");
-    if (video != null)
+    var path = "/media/uwe/Daten/Videos/2010.mp4";
+    if (File.Exists(path))
     {
-        await request.SendAsync(video, video.Length, MimeType.Get(video.Name.GetFileExtension() ?? ".txt") ?? MimeTypes.TextPlain);
+        await request.SendFileAsync(path);
         return true;
     }
     else

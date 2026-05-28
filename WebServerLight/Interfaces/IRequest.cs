@@ -13,9 +13,11 @@ public interface IRequest
     ImmutableDictionary<string, string> QueryParts { get; }
 
     void AddResponseHeader(string key, string value);
-    Task SendAsync(Stream payload, long contentLength, string contentType);
+    Task SendAsync(Stream payload, long contentLength, string contentType, DateTime? lastModified = null);
     Task SendAsync(byte[] payload, string contentType);
     Task SendTextAsync(string body);
+    Task SendFileAsync(string fileName);
+    Task SendFileAsync(FileStream file);
 
     Task<T?> DeserializeAsync<T>();
 
