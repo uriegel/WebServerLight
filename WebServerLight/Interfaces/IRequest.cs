@@ -16,7 +16,7 @@ public interface IRequest
 
     void AddResponseHeader(string key, string value);
     Task SendAsync(Stream payload, long contentLength, string contentType, DateTime? lastModified = null);
-    Task SendAsync(byte[] payload, string contentType);
+    Task SendAsync(byte[] payload, string contentType, DateTime? lastModified = null);
     Task SendTextAsync(string body);
     Task SendFileAsync(string fileName);
     Task SendFileAsync(FileStream file);

@@ -149,10 +149,10 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
     public Task SendFileAsync(FileStream file)
         => SendAsync(file, file.Length, MimeType.Get(file.Name.GetFileExtension() ?? ".txt") ?? MimeTypes.ApplicationOctetStream, new FileInfo(file.Name).LastWriteTime);
 
-    public async Task SendAsync(byte[] payload, string contentType)
+    public async Task SendAsync(byte[] payload, string contentType, DateTime? lastModified = null)
     {
         var memStm = new MemoryStream(payload, 0, payload.Length, false, true);
-        await SendAsync(memStm, payload.Length, contentType);
+        await SendAsync(memStm, payload.Length, contentType, lastModified);
     }
 
     public Task SendResourceAsync(string resourceName, string mimeType)
