@@ -3,6 +3,7 @@ const btn2 = document.getElementById("button2")
 const btn3 = document.getElementById("button3")
 const btn4 = document.getElementById("button4")
 const btn5 = document.getElementById("button5")
+const btn6 = document.getElementById("button6")
 const btnE = document.getElementById("buttonE")
 
 btn1.onclick = async () => {
@@ -36,7 +37,16 @@ btn4.onclick = async () => {
     console.log("cmd4", res)
 }
 
-btn5.onclick = startWebSockets
+btn5.onclick = async () => {
+    const msg = {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: "This is plain text that should be transferred to WebServerLight. I hope it will be received 👍"
+    }
+    const response = await fetch(`sendtext`, msg) 
+}
+
+btn6.onclick = startWebSockets
 
 btnE.onclick = async () => {
     var res = await jsonPost("cmdE")

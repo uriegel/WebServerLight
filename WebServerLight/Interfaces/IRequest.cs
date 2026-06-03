@@ -9,6 +9,8 @@ public interface IRequest
 
     string? SubPath { get; }
 
+    Stream? Payload { get; }
+
     ImmutableDictionary<string, string> RequestHeaders { get; }
     ImmutableDictionary<string, string> QueryParts { get; }
 
@@ -20,6 +22,8 @@ public interface IRequest
     Task SendFileAsync(FileStream file);
 
     Task<T?> DeserializeAsync<T>();
+
+    Task<string?> GetRequestText();
 
     Task SendJsonAsync<T>(T t);
     Task SendJsonAsync(object obj, Type objType);

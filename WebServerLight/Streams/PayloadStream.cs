@@ -6,6 +6,8 @@ class PayloadStream(Memory<byte> payloadBegin, Stream networkStream, long length
 {
     public override bool CanRead => true;
 
+    public override long Length => length;
+
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellation = default)
     {
         var pos = Math.Min(buffer.Length, payloadBegin.Length);
@@ -22,9 +24,9 @@ class PayloadStream(Memory<byte> payloadBegin, Stream networkStream, long length
             payloadRead += read;
             return read;
         }
-        else 
+        else
             return pos;
     }
-
+    
     long payloadRead;    
 }

@@ -39,7 +39,10 @@ var server =
                     .Request(JsonPostE))
             .Add(PathRoute
                     .New("/json")
-                    .Request(JsonPost)))
+                    .Request(JsonPost))
+            .Add(PathRoute
+                    .New("/sendtext")
+                    .Request(GetText)))
         .Route(HttpRoute
             .New()
             .Add(PathRoute
@@ -146,6 +149,22 @@ async Task<bool> JsonPost(IRequest request)
     await request.SendJsonAsync(response);
     return true;
 }
+
+async Task<bool> GetText(IRequest request)
+{
+    var contentLength = request.RequestHeaders.GetValue("content-length")?.ParseLong();
+    var payload = request.Payload;
+    if (payload != null)
+    {
+        var length = payload.Length;
+        var text = await request.GetRequestText();
+        WriteLine($"GetText called with: {text}");
+    }
+    
+    await request.SendJsonAsync(new {});
+    return true;
+}
+
 
 async void WebSocket(IWebSocket webSocket)
 {

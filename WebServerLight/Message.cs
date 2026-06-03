@@ -44,7 +44,7 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
 
     public string? Host { get => field ??= requestHeaders.GetValue("host"); }
 
-    public PayloadStream? Payload { get => field ??= GetPayload(); }
+    public Stream? Payload { get => field ??= GetPayload(); }
 
     public ImmutableDictionary<string, string> RequestHeaders { get => requestHeaders; }
 
@@ -163,6 +163,20 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         => Payload != null
             ? await JsonSerializer.DeserializeAsync<T>(Payload, Json.Defaults)
             : default;
+
+    public Task<string?> GetRequestText()
+    {
+        return Payload != null
+            ? GetText(Payload)
+            : Task.FromResult((string?)null);
+
+        static async Task<string?> GetText(Stream payload)
+        {
+            var buffer = new byte[payload.Length];
+            await payload.ReadExactlyAsync(buffer);
+            return Encoding.UTF8.GetString(buffer);
+        }
+    }
 
     public async ValueTask<bool> Send(string body, int statusCode, string status)
     {
