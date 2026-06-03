@@ -7,4 +7,5 @@ public static class MimeTypes
     public const string ApplicationOctetStream = "application/octet-stream";
     public const string ApplicationJson = "application/json";
     public const string ImageJpeg = "image/jpg";
+    public const string ImagePng = "image/png";
 }

@@ -21,7 +21,7 @@ static class Requests
         var res = Resources.Get(url);
         if (res != null)
         {
-            await msg.SendAsync(res, (int)res.Length, url?.GetFileExtension()?.ToMimeType() ?? MimeTypes.TextHtml);
+            await msg.SendAsync(res, (int)res.Length, url?.GetFileExtension()?.ToMimeType() ?? MimeTypes.TextHtml, Server.CreationTime);
             return RouteResult.Keepalive;
         }
         else

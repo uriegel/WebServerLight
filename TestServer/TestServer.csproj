@@ -24,6 +24,9 @@
     <EmbeddedResource Include="./website/images/image.jpg">
       <LogicalName>image</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="./website/images/icon.png">
+      <LogicalName>favicon</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

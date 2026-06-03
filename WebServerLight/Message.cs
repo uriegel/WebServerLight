@@ -155,6 +155,14 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         await SendAsync(memStm, payload.Length, contentType);
     }
 
+    public Task SendResourceAsync(string resourceName, string mimeType)
+    {
+        var res = Resources.Get(resourceName);
+        return res != null
+            ? SendAsync(res, res.Length, mimeType, Server.CreationTime)
+            : Send404Async();
+    }
+
     public Task Send304Async() => SendOnlyHeaders(304, "Not Modified");
 
     public async Task Send404Async() => await Requests.Send404(this);

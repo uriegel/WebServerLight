@@ -16,6 +16,7 @@ var server =
         .Http(port)
         .Https(4433)
         .WebsiteFromResource()
+        .Favicon("favicon")
         .UseLetsEncrypt()
         .SecureRoute("uriegel.de", SecureRoute.New()
             .Add(MethodRoute
@@ -96,14 +97,8 @@ async Task<bool> GetMediaFile(IRequest request)
 
 async Task<bool> GetImage(IRequest request)
 {
-    var res = Resources.Get("image");
-    if (res != null)
-    {
-        await request.SendAsync(res, res.Length, MimeTypes.ImageJpeg);
-        return true;
-    }
-    else
-        return false;
+    await request.SendResourceAsync("image", MimeTypes.ImageJpeg);
+    return true;
 }
 
 async Task<bool> GetVideo(IRequest request)

@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Reflection;
 using CsTools;
 using WebServerLight.Routing;
 using WebServerLight.Sessions;
@@ -9,6 +10,11 @@ namespace WebServerLight;
 
 class Server(WebServer server) : IServer
 {
+    /// <summary>
+    /// Time when the app which is using this server was created
+    /// </summary>
+    public static DateTime? CreationTime { get => field ??= GetCreationTime(); }
+
     /// <summary>
     /// Is this Web Server started
     /// </summary>
@@ -66,6 +72,12 @@ class Server(WebServer server) : IServer
         if (routeList.Count > 0)
             routes.AddRange(routeList);
 
+        if (Configuration.FaviconFromResource != null)
+            routes.Add(new MethodRoute(Method.Get, [ new PathRoute("/favicon.ico").Request(async r => {
+                {
+                    await r.SendResourceAsync(Configuration.FaviconFromResource, MimeTypes.ImagePng);
+                    return true;
+}               })]));    
         routes.Add(new RequestRoute(Requests.Send404));
         Routes = new Route(routes);
 
@@ -172,6 +184,15 @@ class Server(WebServer server) : IServer
             WriteLine($"Error in OnConnected occurred: {e}", LogLevel.Error);
         }
     }
+
+    static DateTime? GetCreationTime()
+    {
+        var app = Assembly.GetEntryAssembly();
+        return app != null
+            ? new FileInfo(app.Location).LastWriteTime
+            : null;
+    }
+
 
     readonly TcpListener? listener = server.HttpPort.HasValue ? DualModeTcpListener.Create(server.HttpPort.Value).Listener : null;
     readonly TcpListener? tlsListener = server.HttpsPort.HasValue ? DualModeTcpListener.Create(server.HttpsPort.Value).Listener : null;

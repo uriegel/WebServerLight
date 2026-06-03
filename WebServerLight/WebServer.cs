@@ -108,6 +108,13 @@ public class WebServer
         => this.SideEffect(_ => UseRangeValue = true);
 
     /// <summary>
+    /// A Favicon png image from .NET resource
+    /// </summary>
+    /// <returns></returns>
+    public WebServer Favicon(string resourceName)
+        => this.SideEffect(_ => FaviconFromResource = resourceName);
+
+    /// <summary>
     /// After configuring the Builder, call this method for creating a Web Server instance.
     /// </summary>
     /// <returns></returns>
@@ -127,16 +134,14 @@ public class WebServer
     internal bool LetsEncrypt { get; private set; }
     internal X509Certificate2? Certificate { get; private set; }
     internal bool AllowRenegotiation { get; private set; }
-
     internal string ServerName { get; private set; } = "URiegel WebServerLight";
+    internal string? FaviconFromResource { get; private set; }
 
     WebServer() { }
 
     readonly List<string> allowedOrigins = [];
 } 
 
-// TODO timeout when copying and when serving video!!!!
-// KeepAliveCancellation not as Cancellation for Send...Async
-// Interface Send with CancellationToken
+// TODO Interface Send with CancellationToken
 // TODO when exception in request, send 500 server error if no exception handler is injected timeoput when copying and when serving video!!!!
-// TODO if Modified in Resurce: take lastWirteTime of executable
+
