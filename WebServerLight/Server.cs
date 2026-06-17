@@ -185,14 +185,11 @@ class Server(WebServer server) : IServer
         }
     }
 
-    static DateTime? GetCreationTime()
+    static DateTime GetCreationTime()
     {
         var app = Assembly.GetEntryAssembly();
-        return app != null
-            ? new FileInfo(app.Location).LastWriteTime
-            : null;
+        return File.GetLastWriteTime(app?.Location ?? Environment.ProcessPath ?? "");
     }
-
 
     readonly TcpListener? listener = server.HttpPort.HasValue ? DualModeTcpListener.Create(server.HttpPort.Value).Listener : null;
     readonly TcpListener? tlsListener = server.HttpsPort.HasValue ? DualModeTcpListener.Create(server.HttpsPort.Value).Listener : null;
