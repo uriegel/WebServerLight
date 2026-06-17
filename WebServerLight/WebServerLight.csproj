@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-  	<Version>2.4.2</Version>
+  	<Version>2.4.3</Version>
   	<Authors>Uwe Riegel</Authors>
 	  <Company>Uwe Riegel</Company>		
     <Description>A light weight web server for hosting a web site from file location or from .NET resource and serving requests</Description>

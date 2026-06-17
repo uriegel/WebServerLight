@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using System.Reflection;
 using CsTools;
+using CsTools.Extensions;
 using WebServerLight.Routing;
 using WebServerLight.Sessions;
 
@@ -188,7 +189,7 @@ class Server(WebServer server) : IServer
     static DateTime GetCreationTime()
     {
         var app = Assembly.GetEntryAssembly();
-        return File.GetLastWriteTime(app?.Location ?? Environment.ProcessPath ?? "");
+        return File.GetLastWriteTime(app?.Location.WhiteSpaceToNull() ?? Environment.ProcessPath ?? "");
     }
 
     readonly TcpListener? listener = server.HttpPort.HasValue ? DualModeTcpListener.Create(server.HttpPort.Value).Listener : null;
