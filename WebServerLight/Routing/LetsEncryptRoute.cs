@@ -15,9 +15,20 @@ class LetsEncryptRoute() : Route([])
 
     internal static string[] SecureDomains
     {
-        get => field ??= [.. ReadRequest(GetCertificateOptionsFile())
-            !.Domains
-            .SideEffectForAll(n => WriteLine($"Using secure domain: {n}", LogLevel.Info))];
+        get
+        {
+            try
+            {
+                return field ??= [.. ReadRequest(GetCertificateOptionsFile())
+                !.Domains
+                .SideEffectForAll(n => WriteLine($"Using secure domain: {n}", LogLevel.Info))];
+            }
+            catch 
+            {
+                Console.WriteLine("LetsEncrypt is not configured!");
+                return [];
+            }
+        }
     }
 
     internal static string EncryptDirectory

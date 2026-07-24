@@ -51,7 +51,8 @@ var server =
                 .Add(MethodRoute
                     .New(Method.Get)
                     .Request(GetMediaFile)
-                    .Request(GetMedia))))
+                    .Request(GetMedia)))
+            .Add(WebSiteRoute.New("/mnt/Home/Projekte/virtual-table-component")))
         .WebSocket(WebSocket)
         .AddAllowedOrigin($"http://localhost:{port}")
         .AccessControlMaxAge(TimeSpan.FromMinutes(1))
