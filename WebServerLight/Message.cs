@@ -16,7 +16,7 @@ namespace WebServerLight;
 
 class Message(Server server, Method method, string url, ImmutableDictionary<string, string> requestHeaders, Stream networkStream,
                 Memory<byte> payloadBegin, bool isSecured)
-    : IRequest
+    : IRequest, IRoutingRequest
 {
     public Method Method { get => method; }
     

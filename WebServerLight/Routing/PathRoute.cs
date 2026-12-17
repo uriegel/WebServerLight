@@ -9,8 +9,8 @@ public class PathRoute(string path, List<Route> routes) : Route(routes)
     internal PathRoute(string path) : this(path, []) { }
 
     internal override async ValueTask<RouteResult> Probe(IRequest msg, Func<Exception, IRequest, Task>? onException)
-        => msg is Message message && CheckPath(message.Url, path)
-                ? await ProbeRoutes(msg.SideEffect(n => (n as Message)?.SetRequestPath(path)), onException)
+        => CheckPath(msg.Url, path)
+                ? await ProbeRoutes(msg.SideEffect(n => (n as IRoutingRequest)?.SetRequestPath(path)), onException)
                 : RouteResult.Next;
 
     static bool CheckPath(string urlPath, string routePath)

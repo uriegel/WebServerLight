@@ -6,6 +6,8 @@ public interface IRequest
 {
     bool IsSecured { get; }
     string Url { get; }
+    public string? Host { get; }
+    public Method Method { get; }
 
     string? SubPath { get; }
 
@@ -13,6 +15,8 @@ public interface IRequest
 
     ImmutableDictionary<string, string> RequestHeaders { get; }
     ImmutableDictionary<string, string> QueryParts { get; }
+
+    bool HostIncluded(IEnumerable<string> hosts);
 
     void AddResponseHeader(string key, string value);
     Task SendAsync(Stream payload, long contentLength, string contentType, DateTime? lastModified = null);

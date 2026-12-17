@@ -174,6 +174,7 @@ async void WebSocket(IWebSocket webSocket)
 
 async Task<bool> ServeHttps(IRequest request)
 {
+    request.AddResponseHeader("Alt-Svc", "h3=\":4433\"; ma=86400");
     await request.SendTextAsync("Under construction...");
     return false;
 }
