@@ -8,14 +8,8 @@ using Http3Core.Http;
 
 namespace WebServerLight.Http3;
 
-sealed class Http3Message : IRequest, IRoutingRequest
+sealed class Http3Message(Http3Request request, Http3Response response) : IRequest, IRoutingRequest
 {
-    public Http3Message(Http3Request request, Http3Response response)
-    {
-        this.request = request;
-        this.response = response;
-    }
-
     public bool IsSecured => true;
 
     public string Url => Uri.UnescapeDataString(request.Path.SubstringUntil('?'));
@@ -67,6 +61,7 @@ sealed class Http3Message : IRequest, IRoutingRequest
 
         AddResponseHeader("Content-Length", $"{length}");
         AddResponseHeader("Content-Type", contentType);
+        // TODO: copies to memeory!
         await stream.CopyToAsync(response.Body);
     }
 
@@ -102,7 +97,7 @@ sealed class Http3Message : IRequest, IRoutingRequest
 
     public Task<T?> DeserializeAsync<T>()
         => request.Body.Length > 0
-            ? Task.FromResult(JsonSerializer.Deserialize<T>(request.Body, Json.Defaults))
+            ? Task.FromResult(JsonSerializer.Deserialize<T>(request.Body.ToArray(), Json.Defaults))
             : Task.FromResult(default(T));
     
     public Task SendJsonAsync<T>(T t) => SendJsonAsync(t!, typeof(T));
@@ -130,12 +125,12 @@ sealed class Http3Message : IRequest, IRoutingRequest
     {
         response.HeadersOnly = true;
         return Task.CompletedTask;
-    }    
+    }
 
     static async IAsyncEnumerable<ReadOnlyMemory<byte>> SerializeJsonAsync(object obj, Type objType)
     {
         var pipe = new Pipe();
-        var writing = JsonSerializer.SerializeAsync(pipe.Writer.AsStream(), obj, objType, Json.Defaults);
+        var writing = WriteJsonAsync();
 
         while (true)
         {
@@ -153,8 +148,22 @@ sealed class Http3Message : IRequest, IRoutingRequest
 
         await writing;
         await pipe.Reader.CompleteAsync();
-    }
 
+        async Task WriteJsonAsync()
+        {
+            try
+            {
+                await JsonSerializer.SerializeAsync(pipe.Writer.AsStream(), obj, objType, Json.Defaults);
+                await pipe.Writer.CompleteAsync();
+            }
+            catch (Exception ex)
+            {
+                await pipe.Writer.CompleteAsync(ex);
+                throw;
+            }
+        }
+    }
+    
     void IRoutingRequest.SetRequestPath(string path)
     {
         requestPath = path;
@@ -169,8 +178,6 @@ sealed class Http3Message : IRequest, IRoutingRequest
     static KeyValuePair<string, string> MakeQueryParam(string line)
         => new(line.SubstringUntil('='), Uri.UnescapeDataString(line.SubstringAfter('=').Trim()));
 
-    readonly Http3Request request;
-    readonly Http3Response response;
     string? requestPath;
     string? subPath;
 }
