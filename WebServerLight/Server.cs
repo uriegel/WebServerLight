@@ -134,6 +134,15 @@ class Server(WebServer server) : IServer
         WriteLine("Stopped", LogLevel.Info);
     }
 
+    public async ValueTask<RouteResult> DispatchAsync(IRequest request)
+    {
+        request.UseRange = Configuration.UseRangeValue;
+        var routes = LetsEncryptRoutes != null && request.HostIncluded(Http11.LetsEncryptRoute.SecureDomains)
+            ? LetsEncryptRoutes
+            : Routes;
+        return await routes.Probe(request, null);
+    }
+
     void StartConnecting(TcpListener listener, bool isSecured)
     {
         if (!IsStarted)

@@ -89,14 +89,13 @@ class RequestSession(Server server, SocketSession socketSession, Stream networkS
     {
         try
         {
-            msg.UseRange = server.Configuration.UseRangeValue;
-            return await GetRoutes(msg).Probe(msg, null) switch
-                {
-                    RouteResult.Keepalive => true,
-                    RouteResult.Detach => false,
-                    RouteResult.Next => await true.SideEffectAsync(async _ => await Requests.Send404(msg)),
-                    _ => false.SideEffect(_ => Close())
-                };
+            return await server.DispatchAsync(msg) switch
+            {
+                RouteResult.Keepalive => true,
+                RouteResult.Detach => false,
+                RouteResult.Next => await true.SideEffectAsync(async _ => await Requests.Send404(msg)),
+                _ => false.SideEffect(_ => Close())
+            };
         }
         catch (SocketException se)
         {
