@@ -26,7 +26,7 @@ class LetsEncryptRoute() : Route([])
             catch 
             {
                 Console.WriteLine("LetsEncrypt is not configured!");
-                return [];
+                return field = [];
             }
         }
     }

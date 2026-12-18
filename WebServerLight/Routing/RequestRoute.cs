@@ -1,14 +1,12 @@
 namespace WebServerLight.Routing;
 
-class RequestRoute(Func<Message, ValueTask<RouteResult>> request) : Route([])
+class RequestRoute(Func<IRequest, ValueTask<RouteResult>> request) : Route([])
 {
     internal override async ValueTask<RouteResult> Probe(IRequest msg, Func<Exception, IRequest, Task>? onException)
     {
         try
         {
-            return msg is Message message
-                ? await request(message)
-                : RouteResult.Next;
+            return await request(msg);
         }
         catch (Exception e)
         {

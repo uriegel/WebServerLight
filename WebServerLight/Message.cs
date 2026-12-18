@@ -6,7 +6,6 @@ using System.Text;
 using System.Text.Json;
 using CsTools;
 using CsTools.Extensions;
-using WebServerLight.Routing;
 using WebServerLight.Sessions;
 using WebServerLight.Streams;
 
@@ -163,9 +162,15 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
             : Send404Async();
     }
 
-    public Task Send304Async() => SendOnlyHeaders(304, "Not Modified");
+    public Task Send304Async() => SendResponseHeadersAsync(304, "Not Modified");
 
-    public async Task Send404Async() => await Requests.Send404(this);
+    public async Task Send404Async()
+    {
+        var body = "I can't find what you're looking for...";
+        AddResponseHeader("Content-Length", $"{body.Length}");
+        AddResponseHeader("Content-Type", MimeTypes.TextPlain);
+        await Send(body, 404, "Not Found");
+    }
 
     public async Task<T?> DeserializeAsync<T>()
         => Payload != null
@@ -223,7 +228,8 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
 
     public void SetRequestPath(string path) => requestPath = path;
 
-    public async Task SendOnlyHeaders(int code = 204, string status = "204 No Content")
+    public Task SendResponseHeadersAsync() => SendResponseHeadersAsync(204, "No Content");
+    public async Task SendResponseHeadersAsync(int code, string status)
     {
         InitResponseHeaders(false);
         await networkStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {code} {status}\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"));
@@ -249,7 +255,7 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
         AddResponseHeader("Connection", "Upgrade");
         AddResponseHeader("Upgrade", "websocket");
         AddResponseHeader("Sec-WebSocket-Accept", base64Key + extensionsHeader);
-        await SendOnlyHeaders(101, "Switching Protocols");
+        await SendResponseHeadersAsync(101, "Switching Protocols");
         server.Configuration.onWebSocket?.Invoke(new WebSocketSession(Url, networkStream, supportedExtensions));
 
         static IEnumerable<string> GetExtensions(Extensions extensions)

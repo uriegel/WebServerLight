@@ -67,7 +67,7 @@ async function jsonPost(method, input, base) {
 }
 
 function startWebSockets() {
-    const ws = new WebSocket("ws://localhost:8080/events")
+    const ws = new WebSocket("ws://localhost:5050/events")
     ws.onopen = () => console.log("Web socket opened")
     ws.onmessage = evt => console.log("Web socket msg", evt.data, evt)
     ws.onerror = err => console.log("Web socket error", err)

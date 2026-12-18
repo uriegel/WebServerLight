@@ -25,6 +25,7 @@ public interface IRequest
     Task SendFileAsync(string fileName);
     Task SendFileAsync(FileStream file);
     Task SendResourceAsync(string resourceName, string mimeType);
+    Task SendResponseHeadersAsync();
 
     Task<T?> DeserializeAsync<T>();
 

@@ -39,14 +39,14 @@ class Server(WebServer server) : IServer
         WriteLine("Starting...", LogLevel.Info);
         var routes = new List<Route>
         {
-            new MethodRoute(Method.Options, [ new RequestRoute(Requests.ServeOptions) ])
+            new MethodRoute(Method.Options, [ new RequestRoute(requests.ServeOptions) ])
         };
 
         if (Configuration.LetsEncrypt)
         {
             var secureRoutes = new List<Route>
             {
-                new MethodRoute(Method.Options, [ new RequestRoute(Requests.ServeOptions) ])
+                new MethodRoute(Method.Options, [ new RequestRoute(requests.ServeOptions) ])
             };
             var secureRouteList = new List<Route>();
             foreach (var route in Configuration.LetsEncryRoutes)
@@ -63,7 +63,7 @@ class Server(WebServer server) : IServer
         foreach (var route in Configuration.Routes)
             getRoute.Add(route);
         if (Configuration.IsWebsiteFromResource)
-            getRoute.Add(new RequestRoute(Requests.ServeResourceWebsite));
+            getRoute.Add(new RequestRoute(requests.ServeResourceWebsite));
         if (getRoute.Count > 0)
             routes.Add(new MethodRoute(Method.Get, getRoute));
 
@@ -194,5 +194,6 @@ class Server(WebServer server) : IServer
 
     readonly TcpListener? listener = server.HttpPort.HasValue ? DualModeTcpListener.Create(server.HttpPort.Value).Listener : null;
     readonly TcpListener? tlsListener = server.HttpsPort.HasValue ? DualModeTcpListener.Create(server.HttpsPort.Value).Listener : null;
+    readonly Requests requests = new(server);
 }
  
