@@ -88,8 +88,8 @@ class Server(WebServer server) : IServer
                     .New()
                     .Add(
                         HostRoute
-                            .New(LetsEncryptRoute.SecureDomains)
-                            .Add(new LetsEncryptRoute())));
+                            .New(Http11.LetsEncryptRoute.SecureDomains)
+                            .Add(new Http11.LetsEncryptRoute())));
 
         if (listener != null)
         {

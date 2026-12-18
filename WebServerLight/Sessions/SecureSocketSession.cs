@@ -40,7 +40,7 @@ static class SecureSocketSession
 
     static X509Certificate2 InitCertificate()
     {
-        var certFile = LetsEncryptRoute.EncryptDirectory.AppendPath("certificate.pfx");
+        var certFile = Http11.LetsEncryptRoute.EncryptDirectory.AppendPath("certificate.pfx");
         var certificate = X509CertificateLoader.LoadPkcs12FromFile(
             certFile,
             GetPfxPassword(),

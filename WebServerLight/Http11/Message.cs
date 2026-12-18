@@ -11,7 +11,7 @@ using WebServerLight.Streams;
 
 using static CsTools.Functional.Memoization;
 
-namespace WebServerLight;
+namespace WebServerLight.Http11;
 
 class Message(Server server, Method method, string url, ImmutableDictionary<string, string> requestHeaders, Stream networkStream,
                 Memory<byte> payloadBegin, bool isSecured)
@@ -200,8 +200,6 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
 
     public async Task SendJsonAsync<T>(T t)
     {
-        //AddResponseHeader("Set-Cookie", "sessionId=abc123; Expires=Wed, 21 Oct 2025 07:28:00 GMT; Secure; HttpOnly");
-        //AddResponseHeader("Set-Cookie", "sessionId=abc123; Expires=Wed, 21 Oct 2025 07:28:00 GMT");
         AddResponseHeader("Content-Type", MimeTypes.ApplicationJson);
         AddResponseHeader("Transfer-Encoding", "chunked");
         InitResponseHeaders(true);

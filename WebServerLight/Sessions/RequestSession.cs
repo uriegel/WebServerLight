@@ -25,7 +25,7 @@ class RequestSession(Server server, SocketSession socketSession, Stream networkS
     {
         try
         {
-            var msg = await Message.Read(server, networkStream, isSecured, keepAliveCancellation);
+            var msg = await Http11.Message.Read(server, networkStream, isSecured, keepAliveCancellation);
             stopwatch.Start();
             if (msg != null)
             {
@@ -85,7 +85,7 @@ class RequestSession(Server server, SocketSession socketSession, Stream networkS
         catch { }
     }
 
-    async Task<bool> Receive(Message msg)
+    async Task<bool> Receive(IRequest msg)
     {
         try
         {
@@ -152,8 +152,8 @@ class RequestSession(Server server, SocketSession socketSession, Stream networkS
         }
     }
 
-    Route GetRoutes(Message msg)
-        => server.LetsEncryptRoutes != null && msg.HostIncluded(LetsEncryptRoute.SecureDomains)
+    Route GetRoutes(IRequest msg)
+        => server.LetsEncryptRoutes != null && msg.HostIncluded(Http11.LetsEncryptRoute.SecureDomains)
             ? server.LetsEncryptRoutes
             : server.Routes;
 

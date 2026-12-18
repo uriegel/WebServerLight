@@ -11,6 +11,8 @@ public interface IRequest
 
     string? SubPath { get; }
 
+    bool UseRange { get; set; }
+
     Stream? Payload { get; }
 
     ImmutableDictionary<string, string> RequestHeaders { get; }

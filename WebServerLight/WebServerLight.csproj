@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <PackageReference Include="CsTools" Version="9.0.1" />
+    <PackageReference Include="Http3Core" Version="0.0.3" />
   </ItemGroup>
 
   <PropertyGroup>
