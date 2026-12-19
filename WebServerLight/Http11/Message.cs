@@ -315,6 +315,9 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
     {
         if (!ResponseHeaders.ContainsKey("Transfer-Encoding") && !ResponseHeaders.ContainsKey("Content-Length") && payload)
             AddResponseHeader("Connection", "close");
+        if (IsSecured)
+            AddResponseHeader("Alt-Svc", $"""h3=":{server.Configuration.HttpsPort}"; ma=86400""");
+
         server.InitResponseHeaders(this);            
     }
 

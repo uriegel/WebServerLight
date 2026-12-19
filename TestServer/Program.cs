@@ -9,12 +9,11 @@ const int port = 5050;
 
 WriteLine($"Test site:  http://localhost:{port}");
 
-// TODO Svc-Alt in HTTPS 1.1 only?
 // TODO Build Home server with HTTP/1.1 only 
 // TODO Build Home server with HTTP/3, compare sizes 
 // TODO Favicon 404
 // TODO Favicon image
-
+// TODO Check if HTTPS is possible (TLS 1.3, server started)
 
 var server =
     WebServer
@@ -22,6 +21,7 @@ var server =
         .Logging(LogLevel.Trace)
         .Http(port)
         .Https(4433)
+        .Server("Test Server")
         .WebsiteFromResource()
         .Favicon("favicon")
         .UseLetsEncrypt()
@@ -182,7 +182,6 @@ async void WebSocket(IWebSocket webSocket)
 
 async Task<bool> ServeHttps(IRequest request)
 {
-    request.AddResponseHeader("Alt-Svc", "h3=\":443\"; ma=86400");
     await request.SendTextAsync("HTTPS Request...");
     return true;
 }
