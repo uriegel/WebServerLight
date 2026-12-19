@@ -46,31 +46,34 @@ class Server(WebServer server) : IServer
             new MethodRoute(Method.Options, [ new RequestRoute(requests.ServeOptions) ])
         };
 
+        List<Route>? secureRoutes = null;
         if (Configuration.LetsEncrypt)
         {
-            var secureRoutes = new List<Route>
-            {
-                new MethodRoute(Method.Options, [ new RequestRoute(requests.ServeOptions) ])
-            };
+            secureRoutes = [ new MethodRoute(Method.Options, [ new RequestRoute(requests.ServeOptions) ]) ];
             var secureRouteList = new List<Route>();
             foreach (var route in Configuration.LetsEncryRoutes)
                 secureRouteList.Add(route);
             if (secureRouteList.Count > 0)
                 secureRoutes.AddRange(secureRouteList);
-            LetsEncryptRoutes = new Route([new HttpsRoute(secureRoutes)]);
+            
         }
 
         if (Configuration.onWebSocket != null)
             routes.Add(new UpdateRoute());
 
-        var getRoute = new List<Route>();
-        foreach (var route in Configuration.Routes)
-            getRoute.Add(route);
-        if (Configuration.IsWebsiteFromResource)
-            getRoute.Add(new RequestRoute(requests.ServeResourceWebsite));
-        if (getRoute.Count > 0)
-            routes.Add(new MethodRoute(Method.Get, getRoute));
+        foreach (var sites in Configuration.WebsitesFromResource)
+        {
+            var siteRoutes = new MethodRoute(Method.Get, [new RequestRoute(requests.ServeResourceWebsite)]);
+            if (sites.IsSecure && sites.Host != null)
+                secureRoutes?.Add(HostRoute.New(sites.Host).Add(new SecureRoute().Add(siteRoutes)));
+            else
+                routes.Add(sites.Host != null
+                    ? new HostRoute([sites.Host], [siteRoutes])
+                    : siteRoutes);    
+        }
 
+        if (secureRoutes != null)
+            LetsEncryptRoutes = new Route([new HttpsRoute(secureRoutes)]);
         var routeList = new List<Route>();
         foreach (var route in Configuration.Routes)
             routeList.Add(route);

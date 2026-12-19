@@ -9,10 +9,10 @@ const int port = 5050;
 
 WriteLine($"Test site:  http://localhost:{port}");
 
-// TODO Build Home server with HTTP/1.1 only 
-// TODO Build Home server with HTTP/3, compare sizes 
+// TODO Without image
 // TODO Favicon 404
 // TODO Favicon image
+// TODO With image
 // TODO Check if HTTPS is possible (TLS 1.3, server started)
 
 var server =
@@ -23,12 +23,9 @@ var server =
         .Https(4433)
         .Server("Test Server")
         .WebsiteFromResource()
+        .WebsiteFromResource("website", true, "uriegel.de")
         .Favicon("favicon")
         .UseLetsEncrypt()
-        .SecureRoute("uriegel.de", SecureRoute.New()
-            .Add(MethodRoute
-            .New(Method.Get)       
-                .Request(ServeHttps)))
         .Route(MethodRoute
             .New(Method.Get)
             .Add(PathRoute
@@ -178,12 +175,6 @@ async void WebSocket(IWebSocket webSocket)
         await Task.Delay(5000);
         await webSocket.SendString($"Web socket text: {++i}");
     }
-}
-
-async Task<bool> ServeHttps(IRequest request)
-{
-    await request.SendTextAsync("HTTPS Request...");
-    return true;
 }
 
 record Data(string Text, int Id, IEnumerable<string> LongArray);

@@ -55,9 +55,12 @@ public class WebServer
     /// <summary>
     /// WebServerLight can host a complete web site and other resources from files which are included as .NET resources. You have to include the files in your .csproj project
     /// </summary>
+    /// <param name="resourcePrefix">resource prefix in your .csproj, default is "website"</param>
+    /// <param name="isSecure">HTTP or HTTPS</param>
+    /// <param name="host">Only for this specific host</param>
     /// <returns></returns>
-    public WebServer WebsiteFromResource()
-        => this.SideEffect(_ => IsWebsiteFromResource = true);
+    public WebServer WebsiteFromResource(string resourcePrefix = "website", bool isSecure = false, string? host = null)
+        => this.SideEffect(_ => WebsitesFromResource.Add(new ResourceWebSite(resourcePrefix, isSecure, host)));
 
     /// <summary>
     /// HTTP Response Header Revealing Web Server. You can change the HTTP Response Header "Server:"
@@ -125,7 +128,7 @@ public class WebServer
     internal int? HttpPort { get; private set; }
     internal int? HttpsPort { get; private set; }
     internal int SocketLifetime { get; private set; } = 3 * 60_000;
-    internal bool IsWebsiteFromResource { get; private set; }
+    internal List<ResourceWebSite> WebsitesFromResource { get; } = [];
     internal List<Route> Routes { get; } = [];
     internal List<Route> LetsEncryRoutes { get; } = [];
     internal Action<IWebSocket>? onWebSocket;
