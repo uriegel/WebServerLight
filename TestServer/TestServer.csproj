@@ -22,7 +22,7 @@
       <LogicalName>/scripts/script.js</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="./website/images/image.jpg">
-      <LogicalName>image</LogicalName>
+      <LogicalName>/image.jpg</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="./website/images/icon.png">
       <LogicalName>favicon</LogicalName>

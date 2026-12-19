@@ -9,10 +9,9 @@ const int port = 5050;
 
 WriteLine($"Test site:  http://localhost:{port}");
 
-// TODO Without image
+// TODO with not found file (image instead of image.jpg)
 // TODO Favicon 404
 // TODO Favicon image
-// TODO With image
 // TODO Check if HTTPS is possible (TLS 1.3, server started)
 
 var server =

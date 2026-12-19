@@ -78,7 +78,7 @@ sealed class Message(Server server, Http3Request request, Http3Response response
         {
             if (lastModified.HasValue && Check304(lastModified.Value, RequestHeaders.GetValue("if-modified-since")))
             {
-                AddResponseHeader("Last-Modified",
+                AddResponseHeader("last-modified",
                 lastModified.Value.ToUniversalTime().ToString("r"));
 
                 await stream.DisposeAsync();
@@ -86,7 +86,7 @@ sealed class Message(Server server, Http3Request request, Http3Response response
                 return;
             }            
             if (lastModified.HasValue)
-                AddResponseHeader("Last-Modified", lastModified.Value.ToUniversalTime().ToString("r"));
+                AddResponseHeader("last-modified", lastModified.Value.ToUniversalTime().ToString("r"));
 
             AddResponseHeader("content-length", $"{length}");
             AddResponseHeader("content-type", contentType);
