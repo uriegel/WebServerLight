@@ -10,6 +10,10 @@ const int port = 5050;
 WriteLine($"Test site:  http://localhost:{port}");
 
 // TODO Svc-Alt in HTTPS 1.1 only?
+// TODO Build Home server with HTTP/1.1 only 
+// TODO Build Home server with HTTP/3, compare sizes 
+// TODO Favicon 404
+// TODO Favicon image
 
 
 var server =
