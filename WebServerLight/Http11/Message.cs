@@ -120,7 +120,6 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
                 AddResponseHeader("Last-Modified", lastModifiedStr);
             AddResponseHeader("Content-Length", $"{length}");
             AddResponseHeader("Content-Type", contentType);
-
             InitResponseHeaders(true);
             await networkStream.WriteAsync(
                 Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{string.Join("\r\n", ResponseHeaders.Select(n => $"{n.Key}: {n.Value}"))}\r\n\r\n"));
@@ -316,24 +315,7 @@ class Message(Server server, Method method, string url, ImmutableDictionary<stri
     {
         if (!ResponseHeaders.ContainsKey("Transfer-Encoding") && !ResponseHeaders.ContainsKey("Content-Length") && payload)
             AddResponseHeader("Connection", "close");
-        AddResponseHeader("Date", DateTime.Now.ToUniversalTime().ToString("R"));
-        AddResponseHeader("Server", server.Configuration.ServerName);
-
-        // if (server.Configuration.XFrameOptions != XFrameOptions.NotSet)
-        //     headers["X-Frame-Options"] = server.Configuration.XFrameOptions.ToString();
-        // if (server.Configuration.HstsDurationInSeconds > 0)
-        //     headers["Strict-Transport-Security"] = $"max-age={server.Configuration.HstsDurationInSeconds}";
-
-        if (server.Configuration.AllowedOrigins.Count > 0)
-        {
-            var origin = requestHeaders.GetValue("origin");
-            if (!string.IsNullOrEmpty(origin) && string.Compare(origin, Host, true) != 0)
-            {
-                var originToAllow = server.Configuration.AllowedOrigins.FirstOrDefault(n => string.Compare(n, origin, true) == 0);
-                if (originToAllow != null)
-                    AddResponseHeader("Access-Control-Allow-Origin", originToAllow);
-            }
-        }
+        server.InitResponseHeaders(this);            
     }
 
     bool Check304(DateTime lastWriteTime)

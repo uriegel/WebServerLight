@@ -1,10 +1,11 @@
 using System.Net.Sockets;
 using System.Reflection;
+using System.Security.Cryptography.X509Certificates;
 using CsTools;
 using CsTools.Extensions;
 using WebServerLight.Routing;
 using WebServerLight.Sessions;
-
+using static CsTools.Functional.Memoization;
 using static WebServerLight.Logging;
 
 namespace WebServerLight;
@@ -30,7 +31,10 @@ class Server(WebServer server) : IServer
 
     public Route Routes { get; private set; } = new Route([]);
 
+    internal static Func<X509Certificate2> GetCertificate { get; } = Memoize(InitCertificate, Resetter);
+
     internal Route? LetsEncryptRoutes { get; private set; }
+
     /// <summary>
     /// Starts the Web Server
     /// </summary>
@@ -78,7 +82,8 @@ class Server(WebServer server) : IServer
                 {
                     await r.SendResourceAsync(Configuration.FaviconFromResource, MimeTypes.ImagePng);
                     return true;
-}               })]));    
+                }               
+            })]));
         routes.Add(new RequestRoute(Requests.Send404));
         Routes = new Route(routes);
 
@@ -101,7 +106,21 @@ class Server(WebServer server) : IServer
         {
             WriteLine("Starting HTTPS listener...", LogLevel.Info);
             tlsListener.Start();
+            http3Server = new Http3Core.Http.Http3Server()
+            {
+                Port = Configuration.HttpsPort ?? 443,
+                CertificateProvider = GetCertificate,
+                RequestHandler = async (request, response, cancellationToken) =>
+                {
+                    var message = new Http3.Message(this, request, response);
+                    var result = await DispatchAsync(message);
+                    if (result == RouteResult.Next)
+                        await message.Send404Async();
+                }
+            };
+            http3Server.StartAsync().GetAwaiter().GetResult();
             WriteLine("HTTPS listener started", LogLevel.Info);
+
         }
         IsStarted = true;
         if (listener != null)
@@ -129,6 +148,7 @@ class Server(WebServer server) : IServer
         {
             WriteLine("Stopping HTTPS listener...", LogLevel.Info);
             tlsListener.Stop();
+            http3Server?.StopAsync().GetAwaiter().GetResult();
             WriteLine("HTTPS listener stopped", LogLevel.Info);
         }
         WriteLine("Stopped", LogLevel.Info);
@@ -142,6 +162,29 @@ class Server(WebServer server) : IServer
             : Routes;
         return await routes.Probe(request, null);
     }
+
+    public void InitResponseHeaders(IRequest request)
+    {
+        request.AddResponseHeader("Date", DateTime.Now.ToUniversalTime().ToString("R"));
+        request.AddResponseHeader("Server", Configuration.ServerName);
+
+        // if (server.Configuration.XFrameOptions != XFrameOptions.NotSet)
+        //     headers["X-Frame-Options"] = server.Configuration.XFrameOptions.ToString();
+        // if (server.Configuration.HstsDurationInSeconds > 0)
+        //     headers["Strict-Transport-Security"] = $"max-age={server.Configuration.HstsDurationInSeconds}";
+
+        if (Configuration.AllowedOrigins.Count > 0)
+        {
+            var origin = request.RequestHeaders.GetValue("origin");
+            if (!string.IsNullOrEmpty(origin) && string.Compare(origin, request.Host, true) != 0)
+            {
+                var originToAllow = Configuration.AllowedOrigins.FirstOrDefault(n => string.Compare(n, origin, true) == 0);
+                if (originToAllow != null)
+                    request.AddResponseHeader("Access-Control-Allow-Origin", originToAllow);
+            }
+        }
+    }
+
 
     void StartConnecting(TcpListener listener, bool isSecured)
     {
@@ -201,8 +244,36 @@ class Server(WebServer server) : IServer
         return File.GetLastWriteTime(app?.Location.WhiteSpaceToNull() ?? Environment.ProcessPath ?? "");
     }
 
+    static X509Certificate2 InitCertificate()
+    {
+        var certFile = Http11.LetsEncryptRoute.EncryptDirectory.AppendPath("certificate.pfx");
+        var certificate = X509CertificateLoader.LoadPkcs12FromFile(
+            certFile,
+            GetPfxPassword(),
+            X509KeyStorageFlags.EphemeralKeySet,
+            Pkcs12LoaderLimits.Defaults);
+        StartCertificateTimer();
+        return certificate;
+    }
+
+    static string InitGetPfxPassword()
+        => "/etc"
+                .AppendPath("letsencrypt-cert")
+                ?.ReadAllTextFromFilePath()
+                ?.Trim()
+                ?? "".SideEffect(_ => WriteLine("!!!NO PASSWORD!!", LogLevel.Error));
+
+    static void StartCertificateTimer()
+        => certificateResetter ??= new(_ => Resetter.Reset(),
+                null,
+                TimeSpan.FromDays(1),
+                TimeSpan.FromDays(1));
+
+    static Resetter Resetter { get; } = new Resetter();
+    static Func<string> GetPfxPassword { get; } = Memoize(InitGetPfxPassword, Resetter);
+    static Timer? certificateResetter;
     readonly TcpListener? listener = server.HttpPort.HasValue ? DualModeTcpListener.Create(server.HttpPort.Value).Listener : null;
     readonly TcpListener? tlsListener = server.HttpsPort.HasValue ? DualModeTcpListener.Create(server.HttpsPort.Value).Listener : null;
+    Http3Core.Http.Http3Server? http3Server;
     readonly Requests requests = new(server);
 }
- 

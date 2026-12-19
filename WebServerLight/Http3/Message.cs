@@ -10,7 +10,7 @@ using Http3Core.Http;
 
 namespace WebServerLight.Http3;
 
-sealed class Http3Message(Http3Request request, Http3Response response) : IRequest, IRoutingRequest
+sealed class Message(Server server, Http3Request request, Http3Response response) : IRequest, IRoutingRequest
 {
     public bool IsSecured => true;
 
@@ -44,13 +44,14 @@ sealed class Http3Message(Http3Request request, Http3Response response) : IReque
         => hosts.Any(n => string.Equals(n, Host, StringComparison.OrdinalIgnoreCase));
 
     public void AddResponseHeader(string key, string value)
-        => response.Headers[key] = value;
+        => response.Headers[key.ToLowerInvariant()] = value;
 
     public async Task SendTextAsync(string body)
     {
+        AddResponseHeader("content-type", MimeTypes.TextPlain);
         var bytes = Encoding.UTF8.GetBytes(body);
-        AddResponseHeader("Content-Length", $"{bytes.Length}");
-        AddResponseHeader("Content-Type", MimeTypes.TextPlain);
+        AddResponseHeader("content-length", bytes.Length.ToString(CultureInfo.InvariantCulture));
+        server.InitResponseHeaders(this);
         await response.Body.WriteAsync(bytes);
     }        
     // TODO
@@ -65,10 +66,11 @@ sealed class Http3Message(Http3Request request, Http3Response response) : IReque
             var rangeLength = end - start + 1;
 
             response.StatusCode = 206;
-            AddResponseHeader("Accept-Ranges", "bytes");
-            AddResponseHeader("Content-Length", $"{rangeLength}");
-            AddResponseHeader("Content-Type", contentType);
-            AddResponseHeader("Content-Range", $"bytes {start}-{end}/{length}");
+            AddResponseHeader("accept-ranges", "bytes");
+            AddResponseHeader("content-length", $"{rangeLength}");
+            AddResponseHeader("content-type", contentType);
+            AddResponseHeader("content-range", $"bytes {start}-{end}/{length}");
+            server.InitResponseHeaders(this);
 
             response.BodyStream = ReadStreamAsync(stream, start, rangeLength);
         }
@@ -86,8 +88,9 @@ sealed class Http3Message(Http3Request request, Http3Response response) : IReque
             if (lastModified.HasValue)
                 AddResponseHeader("Last-Modified", lastModified.Value.ToUniversalTime().ToString("r"));
 
-            AddResponseHeader("Content-Length", $"{length}");
-            AddResponseHeader("Content-Type", contentType);
+            AddResponseHeader("content-length", $"{length}");
+            AddResponseHeader("content-type", contentType);
+            server.InitResponseHeaders(this);
             response.BodyStream = ReadStreamAsync(stream, 0, length);
 
         }
@@ -129,15 +132,13 @@ sealed class Http3Message(Http3Request request, Http3Response response) : IReque
     public Task SendJsonAsync(object obj, Type objType)
     {
         AddResponseHeader("Content-Type", MimeTypes.ApplicationJson);
+        server.InitResponseHeaders(this);
         response.BodyStream = SerializeJsonAsync(obj, objType);
         return Task.CompletedTask;
     }
 
-    public Task Send304Async()
-    {
-        response.StatusCode = 304;
-        return SendResponseHeadersAsync();
-    }
+    public Task SendResponseHeadersAsync() => SendResponseHeadersAsync(204);
+    public Task Send304Async() => SendResponseHeadersAsync(304);
 
     public async Task Send404Async()
     {
@@ -145,14 +146,16 @@ sealed class Http3Message(Http3Request request, Http3Response response) : IReque
         var bytes = Encoding.UTF8.GetBytes(body);
 
         response.StatusCode = 404;
-        AddResponseHeader("Content-Length", $"{bytes.Length}");
-        AddResponseHeader("Content-Type", MimeTypes.TextPlain);
+        AddResponseHeader("content-length", $"{bytes.Length}");
+        AddResponseHeader("content-type", MimeTypes.TextPlain);
 
         await response.Body.WriteAsync(bytes);
     }
 
-    public Task SendResponseHeadersAsync()
+    public Task SendResponseHeadersAsync(int code)
     {
+        response.StatusCode = code;
+        server.InitResponseHeaders(this);
         response.HeadersOnly = true;
         return Task.CompletedTask;
     }

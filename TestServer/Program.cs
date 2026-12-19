@@ -9,6 +9,9 @@ const int port = 5050;
 
 WriteLine($"Test site:  http://localhost:{port}");
 
+// TODO Svc-Alt in HTTPS 1.1 only?
+
+
 var server =
     WebServer
         .New()
@@ -175,9 +178,9 @@ async void WebSocket(IWebSocket webSocket)
 
 async Task<bool> ServeHttps(IRequest request)
 {
-    request.AddResponseHeader("Alt-Svc", "h3=\":4433\"; ma=86400");
-    await request.SendTextAsync("Under construction...");
-    return false;
+    request.AddResponseHeader("Alt-Svc", "h3=\":443\"; ma=86400");
+    await request.SendTextAsync("HTTPS Request...");
+    return true;
 }
 
 record Data(string Text, int Id, IEnumerable<string> LongArray);
